@@ -1,0 +1,19 @@
+digraph C4Container {
+  graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.8, fontname="Helvetica", compound=true];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, margin="0.25,0.15", penwidth=0];
+  edge [fontname="Helvetica", fontsize=11, color="#4B5563", fontcolor="#374151", penwidth=1.4];
+  driver [label=<<b>Driver</b><br/><font point-size="11">[Person, via app or curl]</font>>, fillcolor="#1E3A8A", fontcolor="white"];
+  subgraph cluster_system {
+    label=<<b>ChargeSlot</b> [Software system]>; fontsize=13; style="dashed,rounded"; color="#2563EB"; fontcolor="#1E3A8A"; margin=18;
+    resv [label=<<b>Reservation service</b><br/><font point-size="11">[Python, FastAPI, port 8001]<br/>Stations, chargers, pricing,<br/>reservation lifecycle, payment</font>>, fillcolor="#2563EB", fontcolor="white"];
+    rstore [label=<<b>Reservation store</b><br/><font point-size="11">[In-memory repository]</font>>, shape=cylinder, fillcolor="#DBEAFE", fontcolor="#1E3A8A"];
+    notif [label=<<b>Notification service</b><br/><font point-size="11">[Python, FastAPI, port 8002]<br/>Sends e-mail and SMS messages</font>>, fillcolor="#2563EB", fontcolor="white"];
+    nstore [label=<<b>Notification store</b><br/><font point-size="11">[In-memory]</font>>, shape=cylinder, fillcolor="#DBEAFE", fontcolor="#1E3A8A"];
+  }
+  pay [label=<<b>Payment provider</b><br/><font point-size="11">[External, simulated]</font>>, fillcolor="#9CA3AF", fontcolor="white"];
+  driver -> resv [label="REST /v1\n[HTTP/JSON]"];
+  resv -> rstore [label="reads, writes"];
+  resv -> notif [label="POST /v1/notifications\n[HTTP/JSON, timeout 2 s,\nretry, circuit breaker, outbox]", color="#EA580C", fontcolor="#9A3412", penwidth=2];
+  notif -> nstore [label="writes"];
+  resv -> pay [label="via LegacyPayAdapter"];
+}

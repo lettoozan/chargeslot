@@ -1,0 +1,13 @@
+digraph States {
+  graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.9];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=14, penwidth=0, margin="0.3,0.15", fillcolor="#2563EB", fontcolor="white"];
+  edge [fontname="Helvetica", fontsize=12, color="#374151", penwidth=1.5];
+  start [shape=circle, label="", width=0.25, fillcolor="#1E3A8A"];
+  PENDING; CONFIRMED; ACTIVE; COMPLETED [fillcolor="#1E3A8A"]; CANCELLED [fillcolor="#9CA3AF"];
+  start -> PENDING [label="create"];
+  PENDING -> CONFIRMED [label="pay"];
+  CONFIRMED -> ACTIVE [label="check in"];
+  ACTIVE -> COMPLETED [label="complete"];
+  PENDING -> CANCELLED [label="cancel"];
+  CONFIRMED -> CANCELLED [label="cancel"];
+}

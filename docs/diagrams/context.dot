@@ -1,0 +1,13 @@
+digraph C4Context {
+  graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.9, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, margin="0.25,0.15", penwidth=0];
+  edge [fontname="Helvetica", fontsize=11, color="#4B5563", fontcolor="#374151", penwidth=1.4];
+  driver [label=<<b>Driver</b><br/><font point-size="11">[Person]<br/>Books and pays for a<br/>charging slot</font>>, fillcolor="#1E3A8A", fontcolor="white", shape=box];
+  system [label=<<b>ChargeSlot</b><br/><font point-size="11">[Software system]<br/>Reservations, pricing, payment<br/>and confirmations</font>>, fillcolor="#2563EB", fontcolor="white"];
+  pay [label=<<b>Payment provider</b><br/><font point-size="11">[External system, simulated]<br/>Charges cards in kuruş</font>>, fillcolor="#9CA3AF", fontcolor="white"];
+  mail [label=<<b>E-mail / SMS provider</b><br/><font point-size="11">[External system, simulated]<br/>Delivers messages</font>>, fillcolor="#9CA3AF", fontcolor="white"];
+  driver -> system [label="Books, pays, checks in\n[HTTPS/JSON]"];
+  system -> pay [label="Charges the card"];
+  system -> mail [label="Sends confirmations"];
+  mail -> driver [label="E-mail / SMS", style=dashed];
+}

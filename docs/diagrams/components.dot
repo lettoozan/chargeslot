@@ -1,0 +1,22 @@
+digraph Components {
+  graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.3, ranksep=0.7, fontname="Helvetica", newrank=true];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, margin="0.2,0.1", penwidth=0, fillcolor="#DBEAFE", fontcolor="#1E3A8A"];
+  edge [fontname="Helvetica", fontsize=11, color="#4B5563", penwidth=1.3];
+  subgraph cluster_api { label=<<b>api</b>: HTTP in and out>; style="rounded,filled"; fillcolor="#F3F4F6"; color="#F3F4F6"; fontsize=14;
+    routes [label="routes.py + schemas.py\n(FastAPI, pydantic)"]; }
+  subgraph cluster_app { label=<<b>application</b>: use cases>; style="rounded,filled"; fillcolor="#F3F4F6"; color="#F3F4F6"; fontsize=14;
+    observers [label="NotifyDriver, AuditLog\n(observers)"]; events [label="EventPublisher\n(Observer)"]; service [label="ReservationService"]; ports [label="ports (interfaces):\nrepositories, PaymentGateway,\nNotificationClient", fillcolor="#FFEDD5", fontcolor="#9A3412"]; }
+  subgraph cluster_domain { label=<<b>domain</b>: business rules, no framework>; labelloc=b; style="rounded,filled"; fillcolor="#F3F4F6"; color="#F3F4F6"; fontsize=14;
+    reservation [label="Reservation + states\n(State)"]; values [label="TimeSlot, Money\n(value objects)"]; pricing [label="PricingStrategy\n(Strategy)"]; chargers [label="ChargerFactory\n(Factory)"]; }
+  subgraph cluster_infra { label=<<b>infrastructure</b>: implements the ports>; labelloc=b; style="rounded,filled"; fillcolor="#F3F4F6"; color="#F3F4F6"; fontsize=14;
+    repos [label="In-memory\nrepositories"]; payment [label="LegacyPayAdapter\n(Adapter)"]; clients [label="Http, Retry, CircuitBreaker,\nOutbox clients (Decorator)"]; }
+  {rank=same; observers; events; service; ports;}
+  {rank=same; reservation; values; pricing; chargers; repos; payment; clients;}
+  routes -> service;
+  observers -> events [dir=back];
+  events -> service [dir=back, label=" publishes"];
+  service -> ports [label=" uses"];
+  service -> reservation; service -> pricing;
+  reservation -> values [style=invis]; values -> pricing [style=invis]; pricing -> chargers [style=invis]; chargers -> repos [style=invis];
+  repos -> ports [style=dashed, color="#9A3412", label="implements", fontcolor="#9A3412"]; payment -> ports [style=dashed, color="#9A3412"]; clients -> ports [style=dashed, color="#9A3412"];
+}

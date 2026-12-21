@@ -1,0 +1,50 @@
+[project]
+name = "chargeslot"
+version = "0.1.0"
+description = "Book a time slot at an EV charger: two small FastAPI services built for the Software Design and Architecture course."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.3",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "tenacity>=9.2.1",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+reservation-service = "reservation_service.main:run"
+notification-service = "notification_service.main:run"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reservation_service", "src/notification_service"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+extend-exclude = ["reports", "docs"]  # code snippets in the report are kept short on purpose
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:Using `httpx`"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["tests/*"]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]  # the outage script silences a warning before its imports
