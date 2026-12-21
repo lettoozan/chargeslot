@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChargeSlot</title>
+<style>
+  :root { --ink:#172033; --paper:#F3F5F9; --card:#FFFFFF; --blue:#2457D6; --blue-soft:#DCE6FB;
+          --orange:#C2410C; --orange-soft:#FBE3D2; --muted:#5B6578; --line:#D5DCE8; --green:#15803D; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Inter, Arial, sans-serif; background:var(--paper); color:var(--ink); }
+  header { background:#111A2E; color:#EEF2FA; padding:18px 32px; display:flex; align-items:baseline; gap:16px; }
+  header h1 { margin:0; font-size:26px; }
+  header span { color:#A9BCE8; font-size:15px; }
+  main { max-width:1180px; margin:24px auto; padding:0 24px; display:grid; grid-template-columns: 380px 1fr; gap:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; }
+  h2 { font-size:18px; margin:0 0 14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:12px 0 4px; font-weight:600; }
+  select, input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:15px; background:#fff; color:var(--ink); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .hint { font-size:13px; color:var(--muted); margin-top:6px; }
+  button { font-size:14px; font-weight:600; border-radius:8px; padding:9px 14px; cursor:pointer; border:1px solid var(--blue); background:var(--blue); color:#fff; }
+  button.secondary { background:#fff; color:var(--blue); }
+  button.warn { background:#fff; color:var(--orange); border-color:var(--orange); }
+  button:disabled { opacity:.45; cursor:default; }
+  #book { width:100%; margin-top:16px; padding:11px; font-size:15px; }
+  .right { display:flex; flex-direction:column; gap:24px; }
+  .res-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .badge { font-weight:700; font-size:13px; padding:5px 10px; border-radius:999px; letter-spacing:.3px; }
+  .PENDING { background:#FEF3C7; color:#92400E; } .CONFIRMED { background:var(--blue-soft); color:#1E3A8A; }
+  .ACTIVE { background:#DCFCE7; color:#166534; } .COMPLETED { background:#E5E7EB; color:#111827; }
+  .CANCELLED { background:#F1F2F4; color:#6B7280; }
+  .facts { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; margin:14px 0; }
+  .fact b { display:block; font-size:12px; color:var(--muted); font-weight:600; margin-bottom:2px; }
+  .fact span { font-size:16px; }
+  .price { font-size:28px; font-weight:700; color:var(--blue); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .msg { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:14px; display:none; }
+  .msg.ok { display:block; background:#ECFDF3; color:#14532D; }
+  .msg.err { display:block; background:var(--orange-soft); color:#7C2D12; }
+  .empty { color:var(--muted); font-size:14px; }
+  .lists { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:var(--muted); font-weight:600; padding:6px 4px; border-bottom:1px solid var(--line); }
+  td { padding:6px 4px; border-bottom:1px solid #EEF1F6; }
+  tr.pick { cursor:pointer; } tr.pick:hover { background:#F5F8FF; }
+  .outbox { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .big { font-size:30px; font-weight:700; }
+  .circuit { font-weight:700; }
+  .circuit.CLOSED { color:var(--green); } .circuit.OPEN { color:var(--orange); } .circuit.HALF_OPEN { color:#B45309; }
+  code { font-family: Menlo, Consolas, monospace; font-size:12.5px; }
+</style>
+</head>
+<body>
+<header><h1>ChargeSlot</h1><span>Book a time slot at an EV charger</span></header>
+<main>
+  <section class="card">
+    <h2>Book a charger</h2>
+    <label for="station">Station</label>
+    <select id="station"></select>
+    <label for="charger">Charger</label>
+    <select id="charger"></select>
+    <div class="hint" id="chargerInfo"></div>
+    <label for="contact">Your e-mail</label>
+    <input id="contact" value="ayse@example.com">
+    <div class="row2">
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><label for="time">Start</label><select id="time"></select></div>
+    </div>
+    <label for="duration">Duration</label>
+    <select id="duration"></select>
+    <div class="hint">Peak hours 17:00–22:00 cost ×1.3, night hours 00:00–06:00 ×0.8.</div>
+    <button id="book">Book this slot</button>
+    <div id="bookMsg" class="msg"></div>
+  </section>
+
+  <div class="right">
+    <section class="card">
+      <div class="res-head"><h2 style="margin:0">Reservation</h2><span id="badge"></span></div>
+      <div id="resBody"><p class="empty">Book a slot, or pick one from “My reservations”.</p></div>
+      <div class="actions" id="actions" style="display:none">
+        <button data-act="pay">Pay</button>
+        <button data-act="pay-declined" class="warn">Pay with a declined card</button>
+        <button data-act="check-in" class="secondary">Check in</button>
+        <button data-act="complete" class="secondary">Complete</button>
+        <button data-act="cancel" class="secondary">Cancel</button>
+      </div>
+      <div class="hint" id="actHint" style="display:none">Try an action the status does not allow: the server answers 409 (State pattern).</div>
+      <div id="actMsg" class="msg"></div>
+    </section>
+
+    <div class="lists">
+      <section class="card">
+        <h2>My reservations</h2>
+        <table><thead><tr><th>Charger</th><th>Time</th><th>Price</th><th>Status</th></tr></thead>
+          <tbody id="mine"><tr><td colspan="4" class="empty">None yet.</td></tr></tbody></table>
+      </section>
+      <section class="card">
+        <h2>Notification outbox</h2>
+        <div class="outbox">
+          <div><div class="big" id="pending">0</div><div class="hint">messages waiting</div></div>
+          <div><div class="big circuit" id="circuit">–</div><div class="hint">circuit breaker</div></div>
+          <button id="flush" class="secondary">Send waiting messages</button>
+        </div>
+        <div id="flushMsg" class="msg"></div>
+        <div class="hint">If the notification service is down, payments still work and messages wait here.</div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Events (Observer: audit log)</h2>
+      <table><thead><tr><th>Time</th><th>Event</th><th>Reservation</th><th>Status</th></tr></thead>
+        <tbody id="events"><tr><td colspan="4" class="empty">No events yet.</td></tr></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let stations = [];
+let current = null;           // the reservation shown in the card
+const mine = new Map();       // reservations booked from this page, by id
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function hhmm(iso) { return iso.slice(11, 16); }
+function day(iso) { return iso.slice(0, 10); }
+
+function show(el, text, ok) {
+  el.textContent = text;
+  el.className = "msg " + (ok ? "ok" : "err");
+}
+
+async function call(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { "content-type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    let detail = data && data.detail;
+    if (Array.isArray(detail)) detail = detail.map(d => d.msg).join("; ");
+    throw new Error(`HTTP ${res.status}: ${detail || res.statusText}`);
+  }
+  return data;
+}
+
+function fillTimes() {
+  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 15) {
+    const v = `${pad(h)}:${pad(m)}`;
+    $("time").add(new Option(v, v, false, v === "18:00"));
+  }
+  for (let d = 15; d <= 240; d += 15) {
+    const label = d < 60 ? `${d} minutes` : (d % 60 ? `${Math.floor(d/60)} h ${d%60} min` : `${d/60} hour${d > 60 ? "s" : ""}`);
+    $("duration").add(new Option(label, d, false, d === 60));
+  }
+  const t = new Date(); t.setDate(t.getDate() + 1);
+  $("date").value = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+}
+
+function fillChargers() {
+  const st = stations.find(s => s.id === $("station").value);
+  $("charger").innerHTML = "";
+  st.chargers.forEach(c => $("charger").add(new Option(`${c.id} (${c.kind})`, c.id)));
+  showChargerInfo();
+}
+
+function showChargerInfo() {
+  const st = stations.find(s => s.id === $("station").value);
+  const c = st.chargers.find(c => c.id === $("charger").value);
+  $("chargerInfo").textContent = `${c.kind} charger, ${Number(c.power_kw)} kW, ${Number(c.price_per_kwh).toFixed(2)} TRY per kWh`;
+}
+
+function renderCurrent() {
+  if (!current) return;
+  const r = current;
+  $("badge").innerHTML = `<span class="badge ${r.status}">${r.status}</span>`;
+  $("resBody").innerHTML = `
+    <div class="facts">
+      <div class="fact"><b>Charger</b><span>${r.charger_id}</span></div>
+      <div class="fact"><b>Date</b><span>${day(r.start)}</span></div>
+      <div class="fact"><b>Time</b><span>${hhmm(r.start)}–${hhmm(r.end)}</span></div>
+      <div class="fact"><b>Price</b><span class="price">${r.price.amount} ${r.price.currency}</span></div>
+    </div>
+    <div class="hint">Reservation <code>${r.id}</code>${r.payment_reference ? ` · payment <code>${r.payment_reference}</code>` : ""}</div>`;
+  $("actions").style.display = "flex";
+  $("actHint").style.display = "block";
+}
+
+function renderMine() {
+  const rows = [...mine.values()].reverse();
+  $("mine").innerHTML = rows.length ? rows.map(r => `
+    <tr class="pick" data-id="${r.id}">
+      <td>${r.charger_id}</td><td>${hhmm(r.start)}–${hhmm(r.end)}</td>
+      <td>${r.price.amount}</td><td><span class="badge ${r.status}">${r.status}</span></td>
+    </tr>`).join("") : `<tr><td colspan="4" class="empty">None yet.</td></tr>`;
+  document.querySelectorAll("#mine tr.pick").forEach(tr => tr.onclick = () => {
+    current = mine.get(tr.dataset.id); renderCurrent(); $("actMsg").className = "msg";
+  });
+}
+
+async function refreshPanels() {
+  try {
+    const ob = await call("GET", "/v1/outbox");
+    $("pending").textContent = ob.pending;
+    $("circuit").textContent = ob.circuit;
+    $("circuit").className = "big circuit " + ob.circuit;
+    const ev = await call("GET", "/v1/audit");
+    $("events").innerHTML = ev.length ? ev.slice(-8).reverse().map(e => `
+      <tr><td>${new Date(e.at).toLocaleTimeString()}</td><td><code>${e.event}</code></td>
+      <td><code>${e.reservation_id}</code></td><td><span class="badge ${e.status}">${e.status}</span></td></tr>`).join("")
+      : `<tr><td colspan="4" class="empty">No events yet.</td></tr>`;
+  } catch (e) { /* the page keeps working even if a panel cannot refresh */ }
+}
+
+async function book() {
+  const body = {
+    driver_id: $("contact").value.split("@")[0] || "driver",
+    driver_contact: $("contact").value,
+    charger_id: $("charger").value,
+    start: `${$("date").value}T${$("time").value}:00`,
+    duration_minutes: Number($("duration").value),
+  };
+  try {
+    const r = await call("POST", "/v1/reservations", body);
+    mine.set(r.id, r); current = r;
+    show($("bookMsg"), `Booked: ${r.status}, ${r.price.amount} ${r.price.currency}.`, true);
+    $("actMsg").className = "msg";
+    renderCurrent(); renderMine();
+  } catch (e) { show($("bookMsg"), e.message, false); }
+  refreshPanels();
+}
+
+async function act(action) {
+  if (!current) return;
+  const path = `/v1/reservations/${current.id}/`;
+  try {
+    let r;
+    if (action === "pay") r = await call("POST", path + "pay", { card_token: "tok_visa" });
+    else if (action === "pay-declined") r = await call("POST", path + "pay", { card_token: "tok_declined" });
+    else r = await call("POST", path + action);
+    mine.set(r.id, r); current = r;
+    show($("actMsg"), `Done: the reservation is now ${r.status}.`, true);
+    renderCurrent(); renderMine();
+  } catch (e) { show($("actMsg"), e.message, false); }
+  refreshPanels();
+}
+
+async function flush() {
+  try {
+    const r = await call("POST", "/v1/outbox/flush");
+    show($("flushMsg"), `Sent ${r.sent}, still waiting ${r.pending}. Circuit: ${r.circuit}.`, r.pending === 0);
+  } catch (e) { show($("flushMsg"), e.message, false); }
+  refreshPanels();
+}
+
+async function start() {
+  fillTimes();
+  stations = await call("GET", "/v1/stations");
+  stations.forEach(s => $("station").add(new Option(`${s.name}, ${s.city}`, s.id)));
+  fillChargers();
+  $("station").onchange = fillChargers;
+  $("charger").onchange = showChargerInfo;
+  $("book").onclick = book;
+  $("flush").onclick = flush;
+  document.querySelectorAll("#actions button").forEach(b => b.onclick = () => act(b.dataset.act));
+  refreshPanels();
+  setInterval(refreshPanels, 3000);
+}
+start();
+</script>
+</body>
+</html>

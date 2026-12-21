@@ -78,3 +78,9 @@ def test_unknown_ids_return_404(client):
 
 def test_bad_duration_is_rejected_with_422(client):
     assert client.post("/v1/reservations", json=booking(duration_minutes=20)).status_code == 422
+
+
+def test_index_page_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "ChargeSlot" in response.text and "/v1/reservations" in response.text

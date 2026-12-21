@@ -1,14 +1,25 @@
 """HTTP endpoints. They only translate HTTP to use-case calls and back; no business rules here."""
 
+from importlib.resources import files
+
 from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse
 
 from reservation_service.api.schemas import PaymentIn, ReservationIn, ReservationOut, StationOut
 
 router = APIRouter()
 
+# Demo web page (one static HTML file with JavaScript) that calls the same /v1 endpoints.
+INDEX_HTML = (files("reservation_service") / "static" / "index.html").read_text(encoding="utf-8")
+
 
 def _container(request: Request):
     return request.app.state.container
+
+
+@router.get("/", response_class=HTMLResponse, include_in_schema=False)
+def index() -> str:
+    return INDEX_HTML
 
 
 @router.get("/health")
